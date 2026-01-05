@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HBD DEDO | The 2-Minute Surprise</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@100;400;600;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root { 
+            --gold: #e67e22; 
+            --gold-light: #f1c40f;
+            --ribbon: #c0392b; 
+            --bg: #0a0a0a; 
+            --text-color: #ecf0f1;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+        body { 
+            background: radial-gradient(circle at center, #1a1a2e 0%, #0a0a0a 100%); 
+            font-family: 'Kanit', sans-serif; color: var(--text-color); 
+            height: 100vh; display: flex; justify-content: center; align-items: center; overflow: hidden; 
+        }
+
+        /* ประตูหน้าเกม */
+        #gate { position: fixed; inset: 0; z-index: 1000; background: #000; display: flex; flex-direction: column; justify-content: center; align-items: center; transition: 1s; }
+        .start-btn { padding: 18px 50px; font-size: 1.3rem; border-radius: 50px; border: none; background: var(--ribbon); color: white; cursor: pointer; font-weight: 600; box-shadow: 0 0 20px rgba(192, 57, 43, 0.5); }
+
+        .game-area { text-align: center; width: 100%; position: relative; }
+
+        /* กล่องของขวัญสไตล์ตามรูป */
+        .gift-container {
+            position: relative;
+            width: 200px; height: 200px;
+            margin: 0 auto 60px auto;
+            cursor: pointer;
+            z-index: 10;
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+
+        /* แสงรอบกล่อง */
+        .gift-container::before {
+            content: ''; position: absolute; top: 50%; left: 50%; width: 250px; height: 250px;
+            transform: translate(-50%, -50%); background: radial-gradient(circle, rgba(241, 196, 15, 0.2) 0%, transparent 70%);
+            z-index: -1;
+        }
+
+        /* โบว์ */
+        .bow { position: absolute; top: -50px; left: 50%; transform: translateX(-50%); width: 110px; height: 60px; z-index: 15; transition: 0.5s; }
+        .bow-left, .bow-right { position: absolute; width: 55px; height: 45px; background: var(--ribbon); border: 4px solid #8e1b11; border-radius: 50% 50% 0 50%; }
+        .bow-left { left: 0; transform: rotate(-25deg); }
+        .bow-right { right: 0; transform: rotate(25deg) scaleX(-1); }
+        .bow-center { position: absolute; top: 25px; left: 50%; transform: translateX(-50%); width: 30px; height: 25px; background: var(--ribbon); border: 3px solid #8e1b11; border-radius: 8px; z-index: 16; }
+
+        /* ฝาและตัวกล่อง */
+        .gift-lid { position: absolute; top: -10px; left: -10px; width: 220px; height: 65px; background: linear-gradient(135deg, var(--gold-light), #d4ac0d); border: 4px solid #915100; border-radius: 8px; z-index: 10; transition: 0.5s; box-shadow: 0 10px 20px rgba(0,0,0,0.4); }
+        .gift-body { position: absolute; bottom: 0; left: 0; width: 200px; height: 155px; background: linear-gradient(135deg, var(--gold), #b35900); border: 4px solid #915100; border-radius: 0 0 15px 15px; overflow: hidden; }
+        .ribbon-v { position: absolute; left: 50%; transform: translateX(-50%); width: 55px; height: 100%; background: linear-gradient(to right, #a93226, var(--ribbon), #a93226); border-left: 2px solid #8e1b11; border-right: 2px solid #8e1b11; }
+
+        /* พื้นที่ข้อความ */
+        .info-area { min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 30px; }
+        #message { font-size: 1.2rem; line-height: 1.8; transition: 0.5s; color: var(--gold-light); font-weight: 400; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+        .highlight-text { color: #ff7675 !important; font-weight: 600; font-size: 1.4rem !important; animation: textPop 0.5s ease-out; }
+        @keyframes textPop { 0% { transform: scale(0.9); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+        #warning { color: var(--ribbon); font-weight: 900; opacity: 0; transition: 0.2s; margin-top: 15px; letter-spacing: 1px; }
+
+        /* Card ตอนจบ (แบบเดิมที่ขอ) */
+        #wish-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.95); display: none; justify-content: center; align-items: center; z-index: 2000; backdrop-filter: blur(15px); }
+        .card { background: rgba(255,255,255,0.05); padding: 50px; border-radius: 40px; border: 1px solid rgba(255,255,255,0.1); text-align: center; width: 90%; max-width: 500px; animation: cardIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes cardIn { from { transform: translateY(50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        /* Animations */
+        .hit { animation: hit-anim 0.2s ease; }
+        @keyframes hit-anim { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.92); } }
+        .too-fast { animation: shake 0.4s; filter: brightness(0.5); }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-12px); } 75% { transform: translateX(12px); } }
+
+        .floater { position: absolute; pointer-events: none; animation: floatUp 3s ease-out forwards; font-size: 1.5rem; opacity: 0; }
+        @keyframes floatUp { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 0.8; } 100% { transform: translateY(-150px) rotate(30deg); opacity: 0; } }
+    </style>
+</head>
+<body>
+
+    <audio id="hbd-music" loop><source src="https://files.catbox.moe/a48ebf.mp3" type="audio/mpeg"></audio>
+
+    <div id="gate" onclick="init()"><button class="start-btn">START SURPRISE</button></div>
+
+    <div class="game-area">
+        <div class="gift-container" id="box" onclick="handleTap()">
+            <div class="bow" id="bow">
+                <div class="bow-left"></div>
+                <div class="bow-right"></div>
+                <div class="bow-center"></div>
+            </div>
+            <div class="gift-lid" id="lid"><div class="ribbon-v"></div></div>
+            <div class="gift-body"><div class="ribbon-v"></div></div>
+        </div>
+
+        <div class="info-area">
+            <h2 id="message">ของขวัญชิ้นนี้ต้องใช้เวลา...<br>ค่อยๆ เปิดนะ</h2>
+            <p id="warning">ใจเย็นๆ! อย่ารัว!</p>
+        </div>
+    </div>
+
+    <div id="wish-modal">
+        <div class="card">
+            <h1 style="font-size: 2.5rem; margin-bottom: 20px; font-weight: 900;">HBD DEDO! 🎉</h1>
+            <p style="margin: 20px 0; font-size: 1.2rem; line-height: 1.8;">
+                ขอให้มีความสุขมากๆ และขอให้มีแต่สิ่งดีๆ เข้ามาในชีวิต <br>
+                <span style="color:var(--gold-light); font-weight:900;">" และเพื่อนของคุณรักคุณมาก "</span>
+            </p>
+            <button onclick="location.reload()" style="padding:12px 30px; border-radius:30px; cursor:pointer; background: var(--ribbon); color:white; border:none; font-weight:bold;">เล่นใหม่</button>
+        </div>
+    </div>
+
+    <script>
+        let hp = 120; 
+        const maxHp = 120;
+        let lastTapTime = 0;
+        const cooldown = 1000; 
+
+        function init() {
+            document.getElementById('gate').style.opacity = '0';
+            setTimeout(() => document.getElementById('gate').style.display = 'none', 1000);
+            document.getElementById('hbd-music').play();
+        }
+
+        function handleTap() {
+            const now = Date.now();
+            if (now - lastTapTime < cooldown) {
+                document.getElementById('box').classList.add('too-fast');
+                document.getElementById('warning').style.opacity = '1';
+                setTimeout(() => {
+                    document.getElementById('box').classList.remove('too-fast');
+                    document.getElementById('warning').style.opacity = '0';
+                }, 400);
+                return;
+            }
+
+            lastTapTime = now;
+            hp--;
+
+            const box = document.getElementById('box');
+            box.classList.add('hit');
+            setTimeout(() => box.classList.remove('hit'), 200);
+
+            const progress = (maxHp - hp) / maxHp;
+            const lift = progress * 120;
+            document.getElementById('lid').style.transform = `translateY(-${lift}px) rotate(${progress * 20}deg)`;
+            document.getElementById('bow').style.transform = `translateX(-50%) translateY(-${lift + 5}px)`;
+
+            updateMessage(hp);
+            spawnHeart();
+
+            if (hp <= 0) finish();
+        }
+
+        function updateMessage(c) {
+            const msg = document.getElementById('message');
+            if (c === 60) {
+                msg.innerHTML = "ใกล้ถึงแล้วนะ...<br>พยายามเข้า!";
+                confetti({ particleCount: 30, spread: 60, origin: { y: 0.8 } });
+            } else if (c === 15) {
+                msg.innerHTML = '" อดทนอีกนิดผมเชื่อว่าคุณทำได้... <br>เพราะที่ผ่านมาคุณทำมันได้ดีตลอด "';
+                msg.classList.add('highlight-text');
+            }
+        }
+
+        function spawnHeart() {
+            const h = document.createElement('div');
+            h.classList.add('floater');
+            h.innerHTML = Math.random() > 0.5 ? '✨' : '💖';
+            h.style.left = (45 + Math.random() * 10) + '%';
+            h.style.top = '40%';
+            document.body.appendChild(h);
+            setTimeout(() => h.remove(), 3000);
+        }
+
+        function finish() {
+            confetti({ particleCount: 200, spread: 100, origin: { y: 0.6 } });
+            document.getElementById('box').style.opacity = '0';
+            document.getElementById('box').style.transform = 'scale(0)';
+            setTimeout(() => {
+                document.getElementById('wish-modal').style.display = 'flex';
+            }, 800);
+        }
+    </script>
+</body>
+</html>
